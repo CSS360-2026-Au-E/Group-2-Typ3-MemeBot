@@ -1,8 +1,10 @@
 import fs from "fs";
+import os from "os";
+import path from "path";
 import { expect } from "chai";
 import startRecording from "../src/commands/startRecording";
 import endRecording from "../src/commands/endRecording";
-import { getSession, startSession } from "../src/scribe/sessions";
+import { addLine, getSavedSessions, getSession, startSession } from "../src/scribe/sessions";
 
 // A pretend slash command interaction that remembers what the bot replied.
 const fakeInteraction = ({ voiceChannel = null } = {}) => {
@@ -35,16 +37,41 @@ describe("/start-recording", () => {
 });
 
 describe("/end-recording", () => {
+  // Save into a temp folder so tests never touch the real data/ folder.
+  let folder;
+  beforeEach(() => {
+    folder = fs.mkdtempSync(path.join(os.tmpdir(), "end-recording-"));
+  });
+  afterEach(() => fs.rmSync(folder, { recursive: true, force: true }));
+
   it("ends the session even if the bot is no longer in voice", async () => {
     startSession("guild-1");
-    const savedFile = `data/guild-1-${getSession("guild-1").startedAt}.json`;
+    addLine("guild-1", "Leo", "I open the door.");
     const interaction = fakeInteraction();
 
-    await endRecording.execute(interaction);
-    fs.rmSync(savedFile);
+    await endRecording.execute(interaction, folder);
 
     expect(interaction.replies[0].content).to.include("Recording ended");
     expect(getSession("guild-1")).to.equal(undefined);
+  });
+
+  it("saves the session where /ask and /recap read it from", async () => {
+    startSession("guild-1");
+    addLine("guild-1", "Leo", "I open the door.");
+
+    await endRecording.execute(fakeInteraction(), folder);
+
+    const saved = getSavedSessions("guild-1", folder);
+    expect(saved).to.have.length(1);
+    expect(saved[0].lines).to.deep.equal([{ speaker: "Leo", text: "I open the door." }]);
+  });
+
+  it("doesn't save anything when nothing was said", async () => {
+    startSession("guild-1");
+
+    await endRecording.execute(fakeInteraction(), folder);
+
+    expect(fs.readdirSync(folder)).to.deep.equal([]);
   });
 
   it("says so when nothing is being recorded", async () => {
