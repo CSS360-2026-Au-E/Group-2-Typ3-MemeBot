@@ -4,7 +4,7 @@ import { isInOtherChannel } from "../music/player";
 import { getSession, startSession } from "../scribe/sessions";
 import { listenToSpeakers } from "../scribe/listen";
 
-const JOIN_TIMEOUT_MS = 10_000;
+const JOIN_TIMEOUT_MS = 15_000;
 
 const command = {
   data: new SlashCommandBuilder()
@@ -51,7 +51,7 @@ const command = {
       console.error("Failed to join voice:", error);
       connection.destroy();
       return interaction.editReply(
-        "⚠️ I couldn't join the voice channel. Recording was NOT started. Please try again."
+        "❌ I couldn't join your voice channel. Check that I have Connect and Speak permissions."
       );
     }
 
