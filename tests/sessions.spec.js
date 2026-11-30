@@ -13,6 +13,7 @@ import {
   saveSession,
   sessionLabel,
 } from "../src/scribe/sessions";
+import { captureConsole } from "./helpers/captureConsole";
 
 describe("sessions", () => {
   it("starts with an empty transcript", () => {
@@ -105,6 +106,27 @@ describe("getSavedSessions", () => {
     const sessions = getSavedSessions("guild-1", folder);
 
     expect(sessions.map((session) => session.startedAt)).to.deep.equal([100, 200]);
+    fs.rmSync(folder, { recursive: true });
+  });
+
+  // #42: one bad file used to throw and break /ask and /recap for the whole server.
+  it("skips damaged save files and still returns the good ones", async () => {
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), "saved-sessions-"));
+    const write = (file, text) => fs.writeFileSync(path.join(folder, file), text);
+    write("guild-1-100.json", JSON.stringify({ startedAt: 100, lines: [] }));
+    write("guild-1-200.json", ""); // empty, cut off mid-write
+    write("guild-1-300.json", '{"startedAt": 300, "lines": ['); // half a file
+    write("guild-1-400.json", "null");
+    write("guild-1-500.json", "{}"); // valid JSON but not a session
+
+    let sessions;
+    const logged = await captureConsole(() => {
+      sessions = getSavedSessions("guild-1", folder);
+    });
+
+    expect(sessions.map((session) => session.startedAt)).to.deep.equal([100]);
+    expect(logged.warn).to.have.length(4);
+    expect(logged.warn[0]).to.include("Skipping damaged session file");
     fs.rmSync(folder, { recursive: true });
   });
 
