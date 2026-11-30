@@ -24,6 +24,14 @@ const command = {
     }
 
     const minutes = minutesSince(session.startedAt);
+
+    // Nothing was said, so don't save an empty file.
+    if (session.lines.length === 0) {
+      return interaction.reply(
+        `📜 Recording ended. Session length: ${minutes} minutes. Nothing was recorded, so no transcript was saved.`
+      );
+    }
+
     const text = formatTranscript(session.lines);
 
     // Save the session to the data folder so it isn't lost.
@@ -31,7 +39,7 @@ const command = {
     fs.writeFileSync(`data/${serverId}-${session.startedAt}.json`, JSON.stringify(session));
 
     // Post the transcript as a text file.
-    const file = new AttachmentBuilder(Buffer.from(text || "Nothing was transcribed."), {
+    const file = new AttachmentBuilder(Buffer.from(text), {
       name: "transcript.txt",
     });
 

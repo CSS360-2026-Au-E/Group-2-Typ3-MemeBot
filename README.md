@@ -5,7 +5,7 @@ Our group project for CSS 360, Autumn 2026.
 We are using the course's JavaScript Discord Welcome
 MemeBot example as our starting point.
 
-## Current Status: v1.0
+## Current Status: v2.0
 The typ3 Session Scribe is a D&D-themed Discord bot that records and transcribes tabletop sessions.
 
 ### Features
