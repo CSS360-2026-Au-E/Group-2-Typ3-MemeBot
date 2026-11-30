@@ -10,6 +10,7 @@ import {
   formatTranscript,
   getSavedSessions,
   minutesSince,
+  saveSession,
   sessionLabel,
 } from "../src/scribe/sessions";
 
@@ -109,5 +110,45 @@ describe("getSavedSessions", () => {
 
   it("returns nothing when no sessions were saved yet", () => {
     expect(getSavedSessions("guild-1", "no-such-folder")).to.deep.equal([]);
+  });
+});
+
+describe("saveSession", () => {
+  let folder;
+  beforeEach(() => {
+    folder = fs.mkdtempSync(path.join(os.tmpdir(), "save-session-"));
+  });
+  afterEach(() => fs.rmSync(folder, { recursive: true, force: true }));
+
+  it("saves a session that getSavedSessions reads back with the same lines", () => {
+    const session = { startedAt: 100, lines: [{ speaker: "Leo", text: "We meet Gorm." }] };
+
+    saveSession("guild-1", session, folder);
+
+    expect(getSavedSessions("guild-1", folder)).to.deep.equal([session]);
+  });
+
+  it("keeps each server's sessions apart", () => {
+    saveSession("guild-1", { startedAt: 100, lines: [] }, folder);
+    saveSession("guild-2", { startedAt: 200, lines: [] }, folder);
+
+    expect(getSavedSessions("guild-1", folder).map((s) => s.startedAt)).to.deep.equal([100]);
+    expect(getSavedSessions("guild-2", folder).map((s) => s.startedAt)).to.deep.equal([200]);
+  });
+
+  it("creates the folder if it doesn't exist yet", () => {
+    const newFolder = path.join(folder, "not-made-yet");
+
+    saveSession("guild-1", { startedAt: 100, lines: [] }, newFolder);
+
+    expect(getSavedSessions("guild-1", newFolder)).to.have.length(1);
+  });
+
+  it("is the only way commands touch files (no command imports fs)", () => {
+    const commandsFolder = path.join(__dirname, "..", "src", "commands");
+    const usesFs = (file) =>
+      /from "fs"|require\("fs"\)/.test(fs.readFileSync(path.join(commandsFolder, file), "utf8"));
+
+    expect(fs.readdirSync(commandsFolder).filter(usesFs)).to.deep.equal([]);
   });
 });
