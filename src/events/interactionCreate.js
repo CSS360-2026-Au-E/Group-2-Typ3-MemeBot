@@ -1,4 +1,5 @@
 import commands from "../commands";
+import { NOT_DM_MESSAGE, isDM, needsDM } from "../scribe/permissions";
 
 const event = {
   name: "interactionCreate",
@@ -9,6 +10,11 @@ const event = {
       (command) => command.data.name === interaction.commandName
     );
     if (!command) return;
+
+    // Random server members can't record the call or read past sessions.
+    if (needsDM(interaction.commandName) && !isDM(interaction.member)) {
+      return interaction.reply({ content: NOT_DM_MESSAGE, ephemeral: true });
+    }
 
     try {
       await command.execute(interaction);
