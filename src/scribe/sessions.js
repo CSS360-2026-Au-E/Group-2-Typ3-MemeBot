@@ -24,6 +24,10 @@ export function addLine(guildId, speaker, text) {
 // The most characters Discord allows in one message.
 export const MAX_MESSAGE_LENGTH = 2000;
 
+// Text from ChatGPT comes from what players said into the mic, so it must never
+// ping @everyone, roles or users. Pass this as allowedMentions on those messages.
+export const NO_PINGS = { parse: [] };
+
 // Turns lines into text, like "Leo: I open the door."
 export function formatTranscript(lines) {
   return lines.map((line) => `${line.speaker}: ${line.text}`).join("\n");
@@ -48,6 +52,34 @@ export function getSavedSessions(guildId, folder = "data") {
   return fs
     .readdirSync(folder)
     .filter((file) => file.startsWith(`${guildId}-`))
-    .map((file) => JSON.parse(fs.readFileSync(path.join(folder, file), "utf8")))
+    .map((file) => readSessionFile(path.join(folder, file)))
+    .filter((session) => session !== null)
     .sort((a, b) => a.startedAt - b.startedAt);
+}
+
+// Reads one save file. A damaged file (cut off mid-write, edited by hand, "null")
+// is skipped instead of crashing /ask and /recap for every past session.
+function readSessionFile(filePath) {
+  try {
+    const session = JSON.parse(fs.readFileSync(filePath, "utf8"));
+    if (isValidSession(session)) return session;
+  } catch {
+    // Not valid JSON, handled below.
+  }
+  // Warn once per file, not on every /ask and /recap.
+  if (!warnedFiles.has(filePath)) {
+    warnedFiles.add(filePath);
+    console.warn(`Skipping damaged session file: ${filePath}`);
+  }
+  return null;
+}
+const warnedFiles = new Set();
+
+function isValidSession(session) {
+  return (
+    session !== null &&
+    typeof session === "object" &&
+    Number.isFinite(session.startedAt) &&
+    Array.isArray(session.lines)
+  );
 }
