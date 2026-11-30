@@ -1,8 +1,10 @@
 import { SlashCommandBuilder } from "discord.js";
-import { joinVoiceChannel } from "@discordjs/voice";
+import { joinVoiceChannel, entersState, VoiceConnectionStatus } from "@discordjs/voice";
 import { isInOtherChannel } from "../music/player";
 import { getSession, startSession } from "../scribe/sessions";
 import { listenToSpeakers } from "../scribe/listen";
+
+const JOIN_TIMEOUT_MS = 15_000;
 
 const command = {
   data: new SlashCommandBuilder()
@@ -26,16 +28,37 @@ const command = {
       );
     }
 
+    if (!voiceChannel.joinable) {
+      return interaction.reply(
+        "⚠️ I don't have permission to join that voice channel. Recording was NOT started."
+      );
+    }
+
+    // Joining can take a few seconds, so tell Discord we're working on it.
+    await interaction.deferReply();
+
     const connection = joinVoiceChannel({
       channelId: voiceChannel.id,
       guildId: serverId,
       adapterCreator: interaction.guild.voiceAdapterCreator,
       selfDeaf: false, // the bot has to hear people to transcribe them
     });
+
+    // Only start the session once the bot has actually joined.
+    try {
+      await entersState(connection, VoiceConnectionStatus.Ready, JOIN_TIMEOUT_MS);
+    } catch (error) {
+      console.error("Failed to join voice:", error);
+      connection.destroy();
+      return interaction.editReply(
+        "❌ I couldn't join your voice channel. Check that I have Connect and Speak permissions."
+      );
+    }
+
     startSession(serverId);
     listenToSpeakers(connection, interaction.guild);
 
-    return interaction.reply("🎙️ Recording started! The scribe is listening.");
+    return interaction.editReply("🎙️ Recording started! The scribe is listening.");
   },
 };
 
