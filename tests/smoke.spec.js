@@ -47,6 +47,7 @@ describe("Smoke test", () => {
       "stop-music",
       "ask",
       "recap",
+      "sessions",
     ];
 
     it("has every command we expect", () => {

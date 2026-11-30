@@ -44,14 +44,29 @@ export function minutesSince(startedAt, now = Date.now()) {
   return Math.floor((now - startedAt) / 60000);
 }
 
-// Reads the sessions /end-recording saved for this server, oldest first.
-// Files are named "<serverId>-<startedAt>.json".
-export function getSavedSessions(guildId, folder = "data") {
+// Saving and loading live together here, so the folder and file names can't drift apart.
+// Saved sessions are files named "<serverId>-<startedAt>.json" in the data folder.
+const SAVE_FOLDER = "data";
+
+function savedFilePrefix(guildId) {
+  return `${guildId}-`;
+}
+
+// Saves a finished session so /ask and /recap can use it later. Returns the file path.
+export function saveSession(guildId, session, folder = SAVE_FOLDER) {
+  fs.mkdirSync(folder, { recursive: true });
+  const filePath = path.join(folder, `${savedFilePrefix(guildId)}${session.startedAt}.json`);
+  fs.writeFileSync(filePath, JSON.stringify(session));
+  return filePath;
+}
+
+// Reads the sessions saved for this server, oldest first.
+export function getSavedSessions(guildId, folder = SAVE_FOLDER) {
   if (!fs.existsSync(folder)) return [];
 
   return fs
     .readdirSync(folder)
-    .filter((file) => file.startsWith(`${guildId}-`))
+    .filter((file) => file.startsWith(savedFilePrefix(guildId)))
     .map((file) => readSessionFile(path.join(folder, file)))
     .filter((session) => session !== null)
     .sort((a, b) => a.startedAt - b.startedAt);

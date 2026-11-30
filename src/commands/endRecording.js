@@ -1,14 +1,20 @@
-import fs from "fs";
 import { AttachmentBuilder, SlashCommandBuilder } from "discord.js";
 import { getVoiceConnection } from "@discordjs/voice";
 import { isMusicPlaying } from "../music/player";
-import { endSession, formatTranscript, getSession, minutesSince } from "../scribe/sessions";
+import {
+  endSession,
+  formatTranscript,
+  getSession,
+  minutesSince,
+  saveSession,
+} from "../scribe/sessions";
 
 const command = {
   data: new SlashCommandBuilder()
     .setName("end-recording")
     .setDescription("Stop recording and post the transcript"),
-  async execute(interaction) {
+  // folder is only passed by tests, so they don't write to the real data folder.
+  async execute(interaction, folder) {
     const serverId = interaction.guild.id;
     const session = getSession(serverId);
 
@@ -34,9 +40,8 @@ const command = {
 
     const text = formatTranscript(session.lines);
 
-    // Save the session to the data folder so it isn't lost.
-    fs.mkdirSync("data", { recursive: true });
-    fs.writeFileSync(`data/${serverId}-${session.startedAt}.json`, JSON.stringify(session));
+    // Save the session so it isn't lost, and so /ask and /recap can find it.
+    saveSession(serverId, session, folder);
 
     // Post the transcript as a text file.
     const file = new AttachmentBuilder(Buffer.from(text), {
