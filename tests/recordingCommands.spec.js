@@ -2,7 +2,7 @@ import fs from "fs";
 import { expect } from "chai";
 import startRecording from "../src/commands/startRecording";
 import endRecording from "../src/commands/endRecording";
-import { getSession, startSession } from "../src/scribe/sessions";
+import { getSession, startSession, addLine } from "../src/scribe/sessions";
 
 // A pretend slash command interaction that remembers what the bot replied.
 const fakeInteraction = ({ voiceChannel = null } = {}) => {
@@ -37,6 +37,7 @@ describe("/start-recording", () => {
 describe("/end-recording", () => {
   it("ends the session even if the bot is no longer in voice", async () => {
     startSession("guild-1");
+    addLine("guild-1", "Leo", "I open the door.");
     const savedFile = `data/guild-1-${getSession("guild-1").startedAt}.json`;
     const interaction = fakeInteraction();
 
