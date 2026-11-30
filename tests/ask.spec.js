@@ -12,7 +12,11 @@ const fakeInteraction = (guildId, question) => {
     edits: [],
     reply: async (message) => interaction.replies.push(message),
     deferReply: async () => {},
-    editReply: async (message) => interaction.edits.push(message),
+    sent: [],
+    editReply: async (message) => {
+      interaction.sent.push(message);
+      interaction.edits.push(typeof message === "string" ? message : message.content);
+    },
   };
   return interaction;
 };

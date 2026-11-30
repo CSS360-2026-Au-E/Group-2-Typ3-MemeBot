@@ -26,12 +26,14 @@ const fakeInteraction = ({ commandName = "status", question = null, voiceChannel
     commandName,
     isChatInputCommand: () => true,
     guild: { id: GUILD_ID },
-    member: { voice: { channel: voiceChannel } },
+    member: { voice: { channel: voiceChannel }, roles: { cache: [{ name: "DM" }] } },
     options: { getString: () => question },
     replies: [],
     reply: async (message) => interaction.replies.push(message),
     deferReply: async () => {},
-    editReply: async (message) => interaction.replies.push(message),
+    // /ask and /recap send { content, allowedMentions }; keep just the text.
+    editReply: async (message) =>
+      interaction.replies.push(typeof message === "string" ? message : message.content),
   };
   return interaction;
 };
