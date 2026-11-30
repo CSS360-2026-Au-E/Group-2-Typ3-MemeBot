@@ -1,6 +1,7 @@
 import { SlashCommandBuilder } from "discord.js";
 import {
   MAX_MESSAGE_LENGTH,
+  NO_PINGS,
   formatTranscript,
   getSavedSessions,
   sessionLabel,
@@ -38,10 +39,16 @@ const command = {
     try {
       const recap = await ask(INSTRUCTIONS, formatTranscript(session.lines));
       const message = `📜 **Recap of ${label}**\n${recap}`;
-      return interaction.editReply(message.slice(0, MAX_MESSAGE_LENGTH));
+      return interaction.editReply({
+        content: message.slice(0, MAX_MESSAGE_LENGTH),
+        allowedMentions: NO_PINGS,
+      });
     } catch (error) {
       console.error("/recap failed:", error);
-      return interaction.editReply("❌ I couldn't make a recap right now. Try again in a bit.");
+      return interaction.editReply({
+        content: "❌ I couldn't make a recap right now. Try again in a bit.",
+        allowedMentions: NO_PINGS,
+      });
     }
   },
 };
