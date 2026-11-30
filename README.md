@@ -17,11 +17,12 @@ The typ3 Session Scribe is a D&D-themed Discord bot that records and transcribes
 - Music: paste a YouTube link in chat while you're in a voice channel and the bot plays it
 - `/stop-music`: stops the music
 - `/recap`: posts a short recap of the last saved session
+- `/ask`: ask a question about the current or past sessions
+- `/sessions`: lists the sessions saved on this server, with their dates and line counts
 
 ### Coming next
 - Session summaries 
 - Searchable session history
-- Ask the bot questions about past sessions
 
 ## Playing Music
 
