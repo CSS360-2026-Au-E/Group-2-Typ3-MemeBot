@@ -103,7 +103,7 @@ export async function playOrQueue({ guild, voiceChannel, textChannel }, videoId)
     giveUpOn(guild.id, song);
     return PLAY_FAILED;
   }
-  return nowPlayingMessage(song);
+  return nowPlayingMessage(guild.id, song);
 }
 
 // It joins undeafened so /start-recording can use the same connection to hear people.
@@ -158,15 +158,21 @@ async function playNext(guildId) {
   }
 
   if (await startSong(guildId, connection, song)) {
-    await announce(song, nowPlayingMessage(song));
+    await announce(song, nowPlayingMessage(guildId, song));
   } else {
     await announce(song, `❌ I couldn't play **${song.title}**, so I skipped it.`);
     giveUpOn(guildId, song);
   }
 }
 
-function nowPlayingMessage(song) {
-  return `🎵 Now playing: **${song.title}**\nUse /skip to skip it or /stop-music to stop.`;
+const RECORDING_WARNING =
+  "🎙️ A session is being recorded. Wear headphones so the music isn't picked up by your mic and transcribed.";
+
+// Warns during a recording, since music from a player's speakers can reach their mic.
+export function nowPlayingMessage(guildId, song) {
+  let message = `🎵 Now playing: **${song.title}**\nUse /skip to skip it or /stop-music to stop.`;
+  if (getSession(guildId)) message += `\n${RECORDING_WARNING}`;
+  return message;
 }
 
 // Posts in the channel where the song was added.

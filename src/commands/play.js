@@ -1,9 +1,10 @@
 import { SlashCommandBuilder } from "discord.js";
 import { playOrQueue } from "../music/player";
-import { findVideoId } from "../music/youtube";
+import { findVideoId, isPlaylistLink } from "../music/youtube";
 import { NO_PINGS } from "../scribe/sessions";
 
 const NOT_A_VIDEO = "That isn't a link to a YouTube video.";
+const PLAYLIST = "📃 Playlists aren't supported. Use /play with a link to a single video.";
 
 const command = {
   data: new SlashCommandBuilder()
@@ -14,9 +15,11 @@ const command = {
     ),
   // play is only passed by tests, so they don't need YouTube or Discord voice.
   async execute(interaction, play = playOrQueue) {
-    const videoId = findVideoId(interaction.options.getString("link"));
+    const link = interaction.options.getString("link");
+    const videoId = findVideoId(link);
     if (!videoId) {
-      return interaction.reply({ content: NOT_A_VIDEO, ephemeral: true });
+      const content = isPlaylistLink(link) ? PLAYLIST : NOT_A_VIDEO;
+      return interaction.reply({ content, ephemeral: true });
     }
 
     // Looking up the video can take longer than the 3 seconds Discord gives us.

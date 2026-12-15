@@ -51,11 +51,12 @@ If you use a Codespace, rebuild the container to get the right versions.
 
 Pasting a link in chat doesn't play it. Music only starts with `/play`.
 
-Music works during a recording, and the bot's audio isn't transcribed. Players should wear headphones so the music doesn't reach their mic and end up in the transcript.
+Music works during a recording, and the bot's audio isn't transcribed. Players should wear headphones so the music doesn't reach their mic and end up in the transcript. The bot reminds everyone of this when a song starts during a recording.
 
 ### Troubleshooting
 - **"Join a voice channel first":** join a voice channel, or start a recording, before using `/play`.
-- **"That isn't a link to a YouTube video":** use a link to a single video. Links to a playlist page aren't supported.
+- **"That isn't a link to a YouTube video":** use a link to a single YouTube video.
+- **"Playlists aren't supported":** open one video from the playlist and use its link. A link to a video inside a playlist plays just that video.
 - **"I couldn't play that link":** the video may be private, removed, or blocked. If every link fails, run `npm rebuild youtube-dl-exec` to update `yt-dlp`, then restart the bot.
 - **Links fail on Codespaces or a cloud host but work on your computer:** YouTube often blocks these servers. Run the bot on your own computer instead.
 

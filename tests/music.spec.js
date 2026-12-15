@@ -1,6 +1,6 @@
 import { expect } from "chai";
 import commands from "../src/commands";
-import { isMusicPlaying, skipSong, stopMusic } from "../src/music/player";
+import { isMusicPlaying, nowPlayingMessage, skipSong, stopMusic } from "../src/music/player";
 import {
   addSong,
   clearQueue,
@@ -8,7 +8,8 @@ import {
   nextSong,
   upcomingSongs,
 } from "../src/music/queue";
-import { findVideoId } from "../src/music/youtube";
+import { findVideoId, isPlaylistLink } from "../src/music/youtube";
+import { endSession, startSession } from "../src/scribe/sessions";
 import { captureConsole } from "./helpers/captureConsole";
 
 const VIDEO_ID = "aqz-KE-bpKQ";
@@ -80,6 +81,62 @@ const fakeInteraction = ({ link = null, voiceChannel = "tavern", guildId = "g" }
 };
 
 const song = (title) => ({ videoId: VIDEO_ID, title, textChannel: null });
+
+describe("isPlaylistLink", () => {
+  const playlists = [
+    "https://www.youtube.com/playlist?list=PL1234567890",
+    "youtube.com/playlist?list=PL1234567890",
+    "https://music.youtube.com/playlist?list=OLAK5uy_abc",
+    "https://m.youtube.com/playlist?si=abc&list=PL1234567890",
+  ];
+
+  playlists.forEach((link) => {
+    it(`spots the playlist in ${link}`, () => {
+      expect(isPlaylistLink(link)).to.equal(true);
+    });
+  });
+
+  const notPlaylists = [
+    "I open the door.",
+    `https://youtu.be/${VIDEO_ID}`,
+    "https://www.youtube.com/playlist",
+    "https://example.com/playlist?list=PL1234567890",
+    "https://evil-youtube.com/playlist?list=PL1234567890",
+  ];
+
+  notPlaylists.forEach((text) => {
+    it(`doesn't call ${text} a playlist`, () => {
+      expect(isPlaylistLink(text)).to.equal(false);
+    });
+  });
+});
+
+describe("nowPlayingMessage", () => {
+  const GUILD = "now-playing-guild";
+  afterEach(() => endSession(GUILD));
+
+  it("names the song and how to skip or stop it", () => {
+    expect(nowPlayingMessage(GUILD, song("Tavern Song"))).to.equal(
+      "🎵 Now playing: **Tavern Song**\nUse /skip to skip it or /stop-music to stop."
+    );
+  });
+
+  it("warns players to wear headphones during a recording", () => {
+    startSession(GUILD);
+
+    const message = nowPlayingMessage(GUILD, song("Tavern Song"));
+
+    expect(message).to.include("🎙️ A session is being recorded.");
+    expect(message).to.include("Wear headphones");
+  });
+
+  it("doesn't warn once the recording has ended", () => {
+    startSession(GUILD);
+    endSession(GUILD);
+
+    expect(nowPlayingMessage(GUILD, song("Tavern Song"))).to.not.include("recorded");
+  });
+});
 
 describe("music queue", () => {
   const GUILD = "queue-guild";
@@ -219,6 +276,32 @@ describe("/play", () => {
     expect(interaction.replies).to.deep.equal([
       { content: "That isn't a link to a YouTube video.", ephemeral: true },
     ]);
+  });
+
+  it("explains that playlists aren't supported", async () => {
+    const player = fakePlayer();
+    const interaction = fakeInteraction({ link: "https://www.youtube.com/playlist?list=PL1234567890" });
+
+    await play.execute(interaction, player);
+
+    expect(player.calls).to.deep.equal([]);
+    expect(interaction.replies).to.deep.equal([
+      {
+        content: "📃 Playlists aren't supported. Use /play with a link to a single video.",
+        ephemeral: true,
+      },
+    ]);
+  });
+
+  it("plays just the video from a link to a video inside a playlist", async () => {
+    const player = fakePlayer();
+    const interaction = fakeInteraction({
+      link: `https://www.youtube.com/watch?v=${VIDEO_ID}&list=PL1234567890`,
+    });
+
+    await play.execute(interaction, player);
+
+    expect(player.calls[0].videoId).to.equal(VIDEO_ID);
   });
 
   it("replies instead of hanging when playing throws", async () => {

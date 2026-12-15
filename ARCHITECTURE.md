@@ -122,7 +122,7 @@ Audio is never stored. Each clip only exists long enough to be sent to Whisper.
 - If the bot crashes mid-session, the active session (D1) is lost, because it's only in memory until `/end-recording`.
 - If Whisper fails, that clip is logged and skipped. Players aren't told.
 - Players aren't warned they're being recorded beyond the "Recording started" message.
-- Music from the bot isn't transcribed, but if it leaks from a player's speakers into their mic, Whisper can pick it up.
+- Music from the bot isn't transcribed, but if it leaks from a player's speakers into their mic, Whisper can pick it up. The "Now playing" message warns players to wear headphones when a session is being recorded.
 
 ### Music
 
@@ -132,6 +132,7 @@ If a song is already playing, the new one goes into a queue (`music/queue.js`) a
 If the bot is already in voice (recording or playing), `/play` plays there, so players who are only typing can add songs.
 Otherwise the person using `/play` has to be in a voice channel.
 Pasting a link in chat does nothing. Music only starts when someone asks for it.
+A playlist link gets a reply saying only single videos are supported.
 `yt-dlp` fetches the audio and FFmpeg converts it for Discord. Both are installed by npm. `yt-dlp` needs Python 3.10+.
 
 - **"In voice" no longer means "recording".**
