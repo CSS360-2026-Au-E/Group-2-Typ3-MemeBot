@@ -126,8 +126,12 @@ Audio is never stored. Each clip only exists long enough to be sent to Whisper.
 
 ### Music
 
-Anyone in a voice channel can paste a YouTube link in chat and the bot plays it there (`music/player.js`, `music/youtube.js`).
-A new link replaces the current song, and `/stop-music` stops it.
+`/play <link>` plays a YouTube video in voice (`commands/play.js`, `music/player.js`, `music/youtube.js`).
+If a song is already playing, the new one goes into a queue (`music/queue.js`) and plays when the current one ends.
+`/queue` lists what's coming up, `/skip` moves to the next song, and `/stop-music` stops and clears the queue.
+If the bot is already in voice (recording or playing), `/play` plays there, so players who are only typing can add songs.
+Otherwise the person using `/play` has to be in a voice channel.
+Pasting a link in chat does nothing. Music only starts when someone asks for it.
 `yt-dlp` fetches the audio and FFmpeg converts it for Discord. Both are installed by npm. `yt-dlp` needs Python 3.10+.
 
 - **"In voice" no longer means "recording".**
@@ -135,7 +139,7 @@ A new link replaces the current song, and `/stop-music` stops it.
   A session only exists between `/start-recording` and `/end-recording`, and speech is never captured without one.
 - **The bot leaves voice when nothing needs it.**
   It stays while a session is recording or music is playing.
-- **Only the video id is taken from chat.**
+- **Only the video id is taken from the link.**
   The bot builds the URL itself, so a message can't pass options to `yt-dlp` or send it to another website.
 
 If YouTube playback stops working, `yt-dlp` is usually out of date. `npm rebuild youtube-dl-exec` downloads the latest version.
@@ -422,12 +426,14 @@ classDiagram
     Command <|.. startRecording
     Command <|.. endRecording
     Command <|.. status
+    Command <|.. play
+    Command <|.. queue
+    Command <|.. skip
     Command <|.. stopMusic
     Command <|.. ask
 
     Event <|.. ready
     Event <|.. interactionCreate
-    Event <|.. messageCreate
     Event <|.. guildMemberAdd
 
     class CommandRegistry {
@@ -506,8 +512,8 @@ Example: a `/recap` command ([#15](https://github.com/CSS360-2026-Au-E/Group-2-T
 - **Registry.** `commands/index.js` is the one place that lists every command. `ready.js` and `interactionCreate.js` both read from it, so they can't get out of sync.
 - **Thin handlers, shared logic.** Commands and events mostly check input and reply. The actual work lives in `scribe/` and `music/` so more than one command can use it (`/status`, `/end-recording`, `/ask`, and the music player all read `sessions.js`).
 - **Dependency injection for tests.** Functions that call outside services take them as an optional argument with a real default, like `execute(interaction, ask = askChatGPT)` or `handleClip(..., transcribe = whisperTranscribe)`. Tests pass in fakes, so they run without internet or API keys.
-- **One error boundary.** `interactionCreate.js` and `messageCreate.js` wrap everything in `try/catch`. One broken command can't take the whole bot down.
-- **Module state, one entry per server.** `sessions.js` and `player.js` each keep a `Map` keyed by server id. That's why two servers can record at the same time without mixing transcripts.
+- **One error boundary.** `interactionCreate.js` wraps every command in `try/catch`. One broken command can't take the whole bot down.
+- **Module state, one entry per server.** `sessions.js`, `player.js` and `queue.js` each keep a `Map` keyed by server id. That's why two servers can record at the same time without mixing transcripts.
 
 ### Known limits
 

@@ -66,7 +66,7 @@ function commandList() {
   return new EmbedBuilder()
     .setTitle("Session Scribe Commands")
     .setDescription(lines.join("\n"))
-    .setFooter({ text: "Paste a YouTube link while you're in voice chat to play music." })
+    .setFooter({ text: "Use /play with a YouTube link to play music during a session." })
     .setColor(0x7c3aed);
 }
 

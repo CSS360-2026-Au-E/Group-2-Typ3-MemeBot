@@ -8,7 +8,6 @@ import { getSession, startSession } from "../src/scribe/sessions";
 import { handleClip } from "../src/scribe/listen";
 import { askChatGPT } from "../src/scribe/chat";
 import { transcribe } from "../src/scribe/whisper";
-import { playLinkFromMessage } from "../src/music/player";
 import { findVideoId } from "../src/music/youtube";
 
 // Smoke test: one quick pass over every major feature of the bot, so we know
@@ -44,6 +43,9 @@ describe("Smoke test", () => {
       "start-recording",
       "end-recording",
       "status",
+      "play",
+      "queue",
+      "skip",
       "stop-music",
       "ask",
       "recap",
@@ -177,28 +179,24 @@ describe("Smoke test", () => {
   });
 
   describe("music", () => {
-    it("finds a YouTube link and plays it for someone in voice", async () => {
+    it("/play finds the video in the link and plays it in the player's voice channel", async () => {
       const voiceChannel = { id: "tavern" };
-      const replies = [];
-      const message = {
-        author: { bot: false },
-        guild: { id: GUILD_ID },
-        member: { voice: { channel: voiceChannel } },
-        content: "tavern music https://youtu.be/aqz-KE-bpKQ",
-        channel: { sendTyping: async () => {} },
-        reply: async (reply) => replies.push(reply),
-      };
+      const interaction = fakeInteraction({
+        commandName: "play",
+        question: "https://youtu.be/aqz-KE-bpKQ",
+        voiceChannel,
+      });
 
-      expect(findVideoId(message.content)).to.equal("aqz-KE-bpKQ");
+      expect(findVideoId(interaction.options.getString())).to.equal("aqz-KE-bpKQ");
 
       let played;
-      await playLinkFromMessage(message, async (channel, videoId) => {
-        played = { channel, videoId };
+      await findCommand("play").execute(interaction, async (where, videoId) => {
+        played = { voiceChannel: where.voiceChannel, videoId };
         return "🎵 Now playing";
       });
 
-      expect(played).to.deep.equal({ channel: voiceChannel, videoId: "aqz-KE-bpKQ" });
-      expect(replies[0].content).to.equal("🎵 Now playing");
+      expect(played).to.deep.equal({ voiceChannel, videoId: "aqz-KE-bpKQ" });
+      expect(interaction.replies).to.deep.equal(["🎵 Now playing"]);
     });
 
     it("/stop-music says so when nothing is playing", async () => {
