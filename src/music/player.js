@@ -126,6 +126,7 @@ async function startSong(guildId, connection, song) {
     createAudioResource(current.download.stdout, { inputType: StreamType.Arbitrary })
   );
   connection.subscribe(current.player);
+  leaveWhenDisconnected(guildId, connection);
 
   try {
     await entersState(current.player, AudioPlayerStatus.Playing, START_TIMEOUT);
@@ -135,6 +136,36 @@ async function startSong(guildId, connection, song) {
   }
   // If it failed fast the queue may have moved on already.
   return currentSong(guildId) === song;
+}
+
+// How long to wait after a disconnect to see if the bot was only moved to another channel.
+const MOVE_GRACE_MS = 5000;
+
+// Connections we're already watching, so each one only gets one listener.
+const watched = new WeakSet();
+
+// When someone disconnects the bot from the call, Discord tells it not to
+// reconnect, and the connection just sits there "disconnected". The paused song
+// would block the queue and the next join would reuse the dead connection.
+// So leave properly and clear the music. Being moved to another channel also
+// disconnects first, but then reconnects within a few seconds, so wait for that.
+function leaveWhenDisconnected(guildId, connection) {
+  if (watched.has(connection)) return;
+  watched.add(connection);
+
+  connection.on(VoiceConnectionStatus.Disconnected, async () => {
+    try {
+      await Promise.race([
+        entersState(connection, VoiceConnectionStatus.Signalling, MOVE_GRACE_MS),
+        entersState(connection, VoiceConnectionStatus.Connecting, MOVE_GRACE_MS),
+      ]);
+      // It's reconnecting, so it was moved, not disconnected.
+    } catch {
+      if (connection.state.status !== VoiceConnectionStatus.Destroyed) connection.destroy();
+    }
+  });
+
+  connection.on(VoiceConnectionStatus.Destroyed, () => stopMusic(guildId));
 }
 
 // Stops a song that couldn't start, which moves the queue on to the next one.
