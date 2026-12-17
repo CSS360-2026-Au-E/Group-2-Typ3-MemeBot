@@ -28,7 +28,6 @@ describe("loadEvents", () => {
     expect([...client.events.keys()]).to.have.members([
       "ready",
       "interactionCreate",
-      "messageCreate",
       "guildMemberAdd",
     ]);
   });
@@ -41,7 +40,6 @@ describe("loadEvents", () => {
     expect(client.onceEvents).to.deep.equal(["ready"]);
     expect(client.everyTimeEvents).to.have.members([
       "interactionCreate",
-      "messageCreate",
       "guildMemberAdd",
     ]);
   });

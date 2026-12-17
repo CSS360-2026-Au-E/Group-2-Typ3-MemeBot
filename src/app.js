@@ -4,12 +4,12 @@ import path from "path";
 
 const TOKEN = process.env.TOKEN;
 
-const { Guilds, GuildMembers, GuildMessages, MessageContent, GuildVoiceStates } =
-  GatewayIntentBits;
+// The bot no longer reads chat messages, so it doesn't ask Discord for them.
+const { Guilds, GuildMembers, GuildVoiceStates } = GatewayIntentBits;
 const { User, Message, GuildMember, ThreadMember } = Partials;
 
 const client = new Client({
-  intents: [Guilds, GuildMembers, GuildMessages, MessageContent, GuildVoiceStates],
+  intents: [Guilds, GuildMembers, GuildVoiceStates],
   partials: [User, Message, GuildMember, ThreadMember],
 });
 

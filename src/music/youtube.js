@@ -25,6 +25,15 @@ export function findVideoId(text) {
   return text.match(YOUTUBE_LINK)?.[1] ?? null;
 }
 
+// A YouTube link that points at a playlist instead of one video.
+const PLAYLIST_LINK =
+  /(?<![\w./-])(?:https?:\/\/)?(?:(?:www|m|music)\.)?(?:youtube\.com|youtu\.be)\/\S*[?&]list=[\w-]+/i;
+
+// True for playlist links. Links to a video in a playlist are found by findVideoId first.
+export function isPlaylistLink(text) {
+  return PLAYLIST_LINK.test(text);
+}
+
 export async function getVideoTitle(videoId) {
   const { stdout } = await promisify(execFile)(constants.YOUTUBE_DL_PATH, [
     ...YT_DLP_OPTIONS,

@@ -14,8 +14,10 @@ The typ3 Session Scribe is a D&D-themed Discord bot that records and transcribes
 - `/end-recording`: bot leaves voice and reports the session length
 - `/status`: shows whether a session is recording and for how long
 - Live voice transcription with Whisper
-- Music: paste a YouTube link in chat while you're in a voice channel and the bot plays it
-- `/stop-music`: stops the music
+- `/play`: plays a YouTube video in voice, or adds it to the queue if a song is already playing
+- `/queue`: shows the song that's playing and the songs coming up
+- `/skip`: skips to the next song in the queue
+- `/stop-music`: stops the music and clears the queue
 - `/recap`: posts a short recap of the last saved session
 - `/ask`: ask a question about the current or past sessions
 - `/sessions`: lists the sessions saved on this server, with their dates and line counts
@@ -40,15 +42,21 @@ If you use a Codespace, rebuild the container to get the right versions.
 4. Run `npm start`.
 
 ### How to use it
-1. Join a voice channel.
-2. Paste a YouTube link in any text channel the bot can see. It joins your voice channel and starts playing within about 10 seconds.
-3. Paste another link to replace the current song.
-4. Use `/stop-music` to stop. The bot also leaves voice when the song ends, unless a session is being recorded.
+1. Join a voice channel, or start a recording with `/start-recording`.
+2. Use `/play` with a YouTube link. The bot starts playing within about 10 seconds.
+   If it's already in voice for a recording, it plays there, so you don't have to be in voice yourself.
+3. Use `/play` again while a song is playing to add more songs. They play in order.
+4. Use `/queue` to see what's coming up and `/skip` to move to the next song.
+5. Use `/stop-music` to stop and clear the queue. The bot also leaves voice when the queue runs out, unless a session is being recorded.
 
-Music works during a recording, and the bot's audio isn't transcribed. Players should wear headphones so the music doesn't reach their mic and end up in the transcript.
+Pasting a link in chat doesn't play it. Music only starts with `/play`.
+
+Music works during a recording, and the bot's audio isn't transcribed. Players should wear headphones so the music doesn't reach their mic and end up in the transcript. The bot reminds everyone of this when a song starts during a recording.
 
 ### Troubleshooting
-- **The bot ignores my link:** make sure you're in a voice channel. Links to a playlist page aren't supported, only links to a single video.
+- **"Join a voice channel first":** join a voice channel, or start a recording, before using `/play`.
+- **"That isn't a link to a YouTube video":** use a link to a single YouTube video.
+- **"Playlists aren't supported":** open one video from the playlist and use its link. A link to a video inside a playlist plays just that video.
 - **"I couldn't play that link":** the video may be private, removed, or blocked. If every link fails, run `npm rebuild youtube-dl-exec` to update `yt-dlp`, then restart the bot.
 - **Links fail on Codespaces or a cloud host but work on your computer:** YouTube often blocks these servers. Run the bot on your own computer instead.
 
