@@ -63,7 +63,20 @@ describe("/end-recording", () => {
 
     const saved = getSavedSessions("guild-1", folder);
     expect(saved).to.have.length(1);
-    expect(saved[0].lines).to.deep.equal([{ speaker: "Leo", text: "I open the door." }]);
+    expect(saved[0].lines).to.deep.equal([
+      { speaker: "Leo", text: "I open the door.", time: 0 },
+    ]);
+  });
+
+  it("starts the transcript with when the session started, then timed lines", async () => {
+    startSession("guild-1");
+    addLine("guild-1", "Player", "I open the door.");
+    const interaction = fakeInteraction();
+
+    await endRecording.execute(interaction, folder);
+
+    const transcript = interaction.replies[0].files[0].attachment.toString();
+    expect(transcript).to.match(/^Session started: .+\n\n\[00:00:00\] Player: I open the door\.$/);
   });
 
   it("doesn't save anything when nothing was said", async () => {

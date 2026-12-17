@@ -38,7 +38,8 @@ const command = {
       );
     }
 
-    const text = formatTranscript(session.lines);
+    const header = `Session started: ${new Date(session.startedAt).toLocaleString()}`;
+    const text = `${header}\n\n${formatTranscript(session.lines)}`;
 
     // Save the session so it isn't lost, and so /ask and /recap can find it.
     saveSession(serverId, session, folder);

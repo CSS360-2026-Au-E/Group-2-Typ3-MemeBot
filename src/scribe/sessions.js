@@ -16,9 +16,17 @@ export function endSession(guildId) {
   sessions.delete(guildId);
 }
 
-export function addLine(guildId, speaker, text) {
+export function addLine(guildId, speaker, text, saidAt = Date.now()) {
+  const session = getSession(guildId);
   // A clip can finish transcribing just after the session ended.
-  getSession(guildId)?.lines.push({ speaker, text });
+  if (!session) return;
+
+  // Seconds since the recording started.
+  const time = Math.floor((saidAt - session.startedAt) / 1000);
+  session.lines.push({ speaker, text, time });
+
+  // Sort by start time. A short clip can come back from Whisper before a longer one that started earlier.
+  session.lines.sort((a, b) => a.time - b.time);
 }
 
 // The most characters Discord allows in one message.
@@ -28,9 +36,23 @@ export const MAX_MESSAGE_LENGTH = 2000;
 // ping @everyone, roles or users. Pass this as allowedMentions on those messages.
 export const NO_PINGS = { parse: [] };
 
-// Turns lines into text, like "Leo: I open the door."
+// Seconds to "hh:mm:ss". Example: 4350 -> "01:12:30"
+export function formatTime(seconds) {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor(seconds / 60) % 60;
+  const secs = seconds % 60;
+  return [hours, minutes, secs].map((n) => String(n).padStart(2, "0")).join(":");
+}
+
+// Example: "[00:01:05] Player: I open the door."
 export function formatTranscript(lines) {
-  return lines.map((line) => `${line.speaker}: ${line.text}`).join("\n");
+  return lines
+    .map((line) => {
+      // Lines saved before timestamps were added have no time.
+      const time = line.time === undefined ? "" : `[${formatTime(line.time)}] `;
+      return `${time}${line.speaker}: ${line.text}`;
+    })
+    .join("\n");
 }
 
 // A name for a saved session, like "Session 1 (Fri Nov 06 2026)".

@@ -14,6 +14,7 @@ The typ3 Session Scribe is a D&D-themed Discord bot that records and transcribes
 - `/end-recording`: bot leaves voice and reports the session length
 - `/status`: shows whether a session is recording and for how long
 - Live voice transcription with Whisper
+- Timestamped transcripts: `transcript.txt` shows when the session started, and each line shows how far into the session it was said, in the order it was said
 - `/play`: plays a YouTube video in voice, or adds it to the queue if a song is already playing
 - `/queue`: shows the song that's playing and the songs coming up
 - `/skip`: skips to the next song in the queue

@@ -14,9 +14,23 @@ describe("handleClip", () => {
     await handleClip("guild-1", "Dilshan", ONE_SECOND_CLIP, async () => "I roll for stealth.");
 
     expect(getSession("guild-1").lines).to.deep.equal([
-      { speaker: "Leo", text: "I open the door." },
-      { speaker: "Dilshan", text: "I roll for stealth." },
+      { speaker: "Leo", text: "I open the door.", time: 0 },
+      { speaker: "Dilshan", text: "I roll for stealth.", time: 0 },
     ]);
+  });
+
+  it("times a line by when the clip started, not when Whisper finished", async () => {
+    const startedAt = getSession("guild-1").startedAt;
+
+    await handleClip(
+      "guild-1",
+      "Player",
+      ONE_SECOND_CLIP,
+      async () => "I open the door.",
+      startedAt + 5000
+    );
+
+    expect(getSession("guild-1").lines[0].time).to.equal(5);
   });
 
   it("skips clips shorter than a second", async () => {

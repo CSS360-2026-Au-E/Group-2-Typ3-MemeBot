@@ -20,6 +20,9 @@ export function listenToSpeakers(connection, guild) {
     // We're already listening to this person.
     if (receiver.subscriptions.has(userId)) return;
 
+    // Start of the clip, used for its timestamp.
+    const saidAt = Date.now();
+
     // Listen until they've been quiet for 1 second.
     const opusAudio = receiver.subscribe(userId, {
       end: { behavior: EndBehaviorType.AfterSilence, duration: 1000 },
@@ -39,7 +42,13 @@ export function listenToSpeakers(connection, guild) {
         // Other bots (like music bots) aren't players, don't transcribe them.
         if (member.user.bot) return;
 
-        await handleClip(guild.id, member.displayName, Buffer.concat(chunks));
+        await handleClip(
+          guild.id,
+          member.displayName,
+          Buffer.concat(chunks),
+          whisperTranscribe,
+          saidAt
+        );
       } catch (error) {
         console.error("Could not transcribe clip:", error);
       }
@@ -47,7 +56,13 @@ export function listenToSpeakers(connection, guild) {
   });
 }
 
-export async function handleClip(guildId, speakerName, audio, transcribe = whisperTranscribe) {
+export async function handleClip(
+  guildId,
+  speakerName,
+  audio,
+  transcribe = whisperTranscribe,
+  saidAt = Date.now()
+) {
   if (!getSession(guildId)) return;
 
   // Whisper makes up words when it only hears a short noise.
@@ -59,6 +74,6 @@ export async function handleClip(guildId, speakerName, audio, transcribe = whisp
   // Skip things like "Bye." that Whisper writes when someone only coughed.
   if (isWhisperFiller(text)) return;
 
-  addLine(guildId, speakerName, text);
+  addLine(guildId, speakerName, text, saidAt);
   console.log(`${speakerName}: ${text}`);
 }
