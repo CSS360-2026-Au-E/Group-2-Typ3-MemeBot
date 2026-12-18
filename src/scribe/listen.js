@@ -1,6 +1,6 @@
 import { EndBehaviorType } from "@discordjs/voice";
 import prism from "prism-media";
-import { addLine, getSession } from "./sessions";
+import { addLine, getSession, isStopping, trackClip } from "./sessions";
 import { transcribe as whisperTranscribe } from "./whisper";
 import { isWhisperFiller } from "./filler";
 
@@ -17,11 +17,25 @@ export function listenToSpeakers(connection, guild) {
     // Nobody should be captured then.
     if (!getSession(guild.id)) return;
 
+    // /end-recording is waiting for the last clips. Don't start new ones.
+    if (isStopping(guild.id)) return;
+
     // We're already listening to this person.
     if (receiver.subscriptions.has(userId)) return;
 
     // Start of the clip, used for its timestamp.
     const saidAt = Date.now();
+
+    // Tell /end-recording a clip is on its way, so it waits for it (#54).
+    // Counted from when they start talking, because the clip isn't ready
+    // to transcribe until they've been quiet for 1 second.
+    let clipDone;
+    trackClip(
+      guild.id,
+      new Promise((resolve) => {
+        clipDone = resolve;
+      })
+    );
 
     // Listen until they've been quiet for 1 second.
     const opusAudio = receiver.subscribe(userId, {
@@ -34,7 +48,10 @@ export function listenToSpeakers(connection, guild) {
 
     opusAudio.pipe(decoder);
     decoder.on("data", (chunk) => chunks.push(chunk));
-    decoder.on("error", (error) => console.error("Could not decode audio:", error));
+    decoder.on("error", (error) => {
+      console.error("Could not decode audio:", error);
+      clipDone();
+    });
     decoder.on("end", async () => {
       try {
         const member = await guild.members.fetch(userId);
@@ -51,6 +68,8 @@ export function listenToSpeakers(connection, guild) {
         );
       } catch (error) {
         console.error("Could not transcribe clip:", error);
+      } finally {
+        clipDone();
       }
     });
   });

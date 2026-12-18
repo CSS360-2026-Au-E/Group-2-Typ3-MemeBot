@@ -14,6 +14,8 @@ export function getSession(guildId) {
 
 export function endSession(guildId) {
   sessions.delete(guildId);
+  pendingClips.delete(guildId);
+  stopping.delete(guildId);
 }
 
 export function addLine(guildId, speaker, text, saidAt = Date.now()) {
@@ -138,4 +140,45 @@ function isValidSession(session) {
     Number.isFinite(session.startedAt) &&
     Array.isArray(session.lines)
   );
+}
+
+// /end-recording waits for clips Whisper is still working on (#54).
+// Kept apart from the session, so they're never written into the save file.
+const pendingClips = new Map(); // guildId -> Set of clip promises
+const stopping = new Set(); // servers where /end-recording is waiting
+
+// The longest /end-recording waits, so a stuck clip can't hold it up forever.
+export const CLIP_WAIT_LIMIT_MS = 60000;
+
+// Remember a clip that's still being captured or transcribed.
+export function trackClip(guildId, clip) {
+  if (!pendingClips.has(guildId)) pendingClips.set(guildId, new Set());
+  const clips = pendingClips.get(guildId);
+  clips.add(clip);
+  // Forget it once it's done, whether it worked or failed.
+  clip.then(
+    () => clips.delete(clip),
+    () => clips.delete(clip)
+  );
+  return clip;
+}
+
+// True while /end-recording is waiting for the last clips.
+export function isStopping(guildId) {
+  return stopping.has(guildId);
+}
+
+// Stops new clips from starting, then waits for the ones already going,
+// up to limitMs. Call endSession afterwards.
+export async function finishPendingClips(guildId, limitMs = CLIP_WAIT_LIMIT_MS) {
+  stopping.add(guildId);
+  const clips = [...(pendingClips.get(guildId) ?? [])];
+  if (clips.length === 0) return;
+
+  let timer;
+  const limit = new Promise((resolve) => {
+    timer = setTimeout(resolve, limitMs);
+  });
+  await Promise.race([Promise.allSettled(clips), limit]);
+  clearTimeout(timer);
 }

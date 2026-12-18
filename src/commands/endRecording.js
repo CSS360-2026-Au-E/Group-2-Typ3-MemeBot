@@ -2,9 +2,12 @@ import { AttachmentBuilder, SlashCommandBuilder } from "discord.js";
 import { getVoiceConnection } from "@discordjs/voice";
 import { isMusicPlaying } from "../music/player";
 import {
+  CLIP_WAIT_LIMIT_MS,
   endSession,
+  finishPendingClips,
   formatTranscript,
   getSession,
+  isStopping,
   minutesSince,
   saveSession,
 } from "../scribe/sessions";
@@ -13,14 +16,32 @@ const command = {
   data: new SlashCommandBuilder()
     .setName("end-recording")
     .setDescription("Stop recording and post the transcript"),
-  // folder is only passed by tests, so they don't write to the real data folder.
-  async execute(interaction, folder) {
+  // folder and waitLimitMs are only passed by tests, so they don't write to the
+  // real data folder or wait a full minute.
+  async execute(interaction, folder, waitLimitMs = CLIP_WAIT_LIMIT_MS) {
     const serverId = interaction.guild.id;
     const session = getSession(serverId);
 
     if (!session) {
       return interaction.reply("No session is being recorded.");
     }
+
+    // Someone already ran /end-recording and it's still waiting for the last lines.
+    if (isStopping(serverId)) {
+      return interaction.reply("The session is already ending. The transcript is on its way.");
+    }
+
+    // The session length stops counting now, even though we wait a bit for the last lines.
+    const endedAt = Date.now();
+
+    // Lines said right before /end-recording may still be with Whisper. Wait for them (#54).
+    // This also stops new clips from starting.
+    const lastLines = finishPendingClips(serverId, waitLimitMs);
+
+    // Discord gives a command 3 seconds to answer, and Whisper can take longer.
+    // Show "thinking..." now and post the transcript when it's ready.
+    await interaction.deferReply();
+    await lastLines;
 
     endSession(serverId);
 
@@ -29,11 +50,11 @@ const command = {
       getVoiceConnection(serverId)?.destroy();
     }
 
-    const minutes = minutesSince(session.startedAt);
+    const minutes = minutesSince(session.startedAt, endedAt);
 
     // Nothing was said, so don't save an empty file.
     if (session.lines.length === 0) {
-      return interaction.reply(
+      return interaction.editReply(
         `📜 Recording ended. Session length: ${minutes} minutes. Nothing was recorded, so no transcript was saved.`
       );
     }
@@ -49,7 +70,7 @@ const command = {
       name: "transcript.txt",
     });
 
-    return interaction.reply({
+    return interaction.editReply({
       content: `📜 Recording ended. Session length: ${minutes} minutes. Transcript saved.`,
       files: [file],
     });
