@@ -131,6 +131,7 @@ describe("Smoke test", () => {
 
       // /end-recording posts the transcript and saves the session.
       const endInteraction = fakeInteraction();
+      endInteraction.editReply = async (message) => endInteraction.replies.push(message); // keep the transcript file, /end-recording uses editReply now (#54)
       await findCommand("end-recording").execute(endInteraction);
       const reply = endInteraction.replies[0];
       expect(reply.content).to.include("Recording ended");
