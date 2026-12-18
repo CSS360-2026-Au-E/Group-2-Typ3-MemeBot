@@ -120,7 +120,7 @@ describe("Smoke test", () => {
       // Someone speaks for a second and "Whisper" hears them.
       await handleClip(GUILD_ID, "Leo", ONE_SECOND_OF_AUDIO, async () => "I open the door.");
       expect(getSession(GUILD_ID).lines).to.deep.equal([
-        { speaker: "Leo", text: "I open the door." },
+        { speaker: "Leo", text: "I open the door.", time: 0 },
       ]);
 
       // /status sees the line.
@@ -133,7 +133,7 @@ describe("Smoke test", () => {
       await findCommand("end-recording").execute(endInteraction);
       const reply = endInteraction.replies[0];
       expect(reply.content).to.include("Recording ended");
-      expect(reply.files[0].attachment.toString()).to.equal("Leo: I open the door.");
+      expect(reply.files[0].attachment.toString()).to.include("[00:00:00] Leo: I open the door.");
       expect(getSession(GUILD_ID)).to.equal(undefined);
       expect(fs.readdirSync("data")).to.have.lengthOf(1);
 

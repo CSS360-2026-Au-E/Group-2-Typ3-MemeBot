@@ -43,7 +43,7 @@ describe("/ask", () => {
 
     await ask.execute(interaction, fakeAsk);
 
-    expect(sentText).to.include("Current session:\nLeo: The blacksmith is called Gorm.");
+    expect(sentText).to.include("Current session:\n[00:00:00] Leo: The blacksmith is called Gorm.");
     expect(sentText).to.include("Question: Who is the blacksmith?");
     expect(interaction.edits).to.deep.equal(["The blacksmith is Gorm."]);
   });

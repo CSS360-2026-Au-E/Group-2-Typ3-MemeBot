@@ -7,6 +7,7 @@ import {
   endSession,
   getSession,
   addLine,
+  formatTime,
   formatTranscript,
   getSavedSessions,
   minutesSince,
@@ -34,8 +35,26 @@ describe("sessions", () => {
     addLine("guild-1", "Leo", "I open the door.");
 
     expect(getSession("guild-1").lines).to.deep.equal([
-      { speaker: "Leo", text: "I open the door." },
+      { speaker: "Leo", text: "I open the door.", time: 0 },
     ]);
+  });
+
+  it("stores how many seconds into the session a line was said", () => {
+    startSession("guild-1");
+    const startedAt = getSession("guild-1").startedAt;
+    addLine("guild-1", "Player", "I open the door.", startedAt + 65_000);
+
+    expect(getSession("guild-1").lines[0].time).to.equal(65);
+  });
+
+  it("keeps lines in the order they were said, not the order they arrived", () => {
+    startSession("guild-1");
+    const startedAt = getSession("guild-1").startedAt;
+    addLine("guild-1", "DM", "A long speech that started first.", startedAt + 1000);
+    addLine("guild-1", "Player", "A short reply that finished first.", startedAt + 9000);
+    addLine("guild-1", "Player", "A question asked in the middle.", startedAt + 4000);
+
+    expect(getSession("guild-1").lines.map((line) => line.time)).to.deep.equal([1, 4, 9]);
   });
 
   it("forgets the session when it ends", () => {
@@ -71,6 +90,21 @@ describe("formatTranscript", () => {
     expect(formatTranscript(lines)).to.equal(
       "Leo: I open the door.\nDilshan: I roll for stealth."
     );
+  });
+
+  it("puts the time in front of lines that have one", () => {
+    const lines = [{ speaker: "Player", text: "I open the door.", time: 5 }];
+
+    expect(formatTranscript(lines)).to.equal("[00:00:05] Player: I open the door.");
+  });
+});
+
+describe("formatTime", () => {
+  it("turns seconds into hh:mm:ss", () => {
+    expect(formatTime(0)).to.equal("00:00:00");
+    expect(formatTime(59)).to.equal("00:00:59");
+    expect(formatTime(4350)).to.equal("01:12:30");
+    expect(formatTime(36000)).to.equal("10:00:00");
   });
 });
 
