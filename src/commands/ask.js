@@ -3,9 +3,7 @@ import {
   MAX_MESSAGE_LENGTH,
   NO_PINGS,
   formatTranscript,
-  getSavedSessions,
-  getSession,
-  sessionLabel,
+  getLabeledSessions,
 } from "../scribe/sessions";
 import { askChatGPT } from "../scribe/chat";
 
@@ -55,22 +53,5 @@ const command = {
     }
   },
 };
-
-// Every session on this server with a label like "Session 1 (Fri Nov 06 2026)", oldest first.
-function getLabeledSessions(serverId) {
-  const saved = getSavedSessions(serverId);
-  const labeled = saved.map((session, index) => ({
-    label: sessionLabel(session, index),
-    lines: session.lines,
-  }));
-
-  // After /end-recording the current session is saved too, so only add it if it isn't.
-  const current = getSession(serverId);
-  if (current && !saved.some((session) => session.startedAt === current.startedAt)) {
-    labeled.push({ label: "Current session", lines: current.lines });
-  }
-
-  return labeled;
-}
 
 export default command;

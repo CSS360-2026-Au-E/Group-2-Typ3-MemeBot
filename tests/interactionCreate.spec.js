@@ -66,7 +66,7 @@ describe("interactionCreate", () => {
   });
 
   // #41: only the DM can record the call or read past sessions.
-  for (const commandName of ["start-recording", "end-recording", "ask"]) {
+  for (const commandName of ["start-recording", "end-recording", "ask", "search"]) {
     it(`blocks /${commandName} for someone without the DM role`, async () => {
       const interaction = fakeInteraction({ commandName, roles: ["Player"] });
 

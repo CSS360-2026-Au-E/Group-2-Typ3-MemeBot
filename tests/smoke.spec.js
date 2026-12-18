@@ -50,6 +50,7 @@ describe("Smoke test", () => {
       "ask",
       "recap",
       "sessions",
+      "search",
     ];
 
     it("has every command we expect", () => {

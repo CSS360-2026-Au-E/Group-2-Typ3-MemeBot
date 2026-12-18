@@ -94,6 +94,25 @@ export function getSavedSessions(guildId, folder = SAVE_FOLDER) {
     .sort((a, b) => a.startedAt - b.startedAt);
 }
 
+// Every session on this server with a label like "Session 1 (Fri Nov 06 2026)", oldest first.
+// number is the one shown by /sessions. The session being recorded has no number yet.
+export function getLabeledSessions(guildId, folder = SAVE_FOLDER) {
+  const saved = getSavedSessions(guildId, folder);
+  const labeled = saved.map((session, index) => ({
+    number: index + 1,
+    label: sessionLabel(session, index),
+    lines: session.lines,
+  }));
+
+  // After /end-recording the current session is saved too, so only add it if it isn't.
+  const current = getSession(guildId);
+  if (current && !saved.some((session) => session.startedAt === current.startedAt)) {
+    labeled.push({ number: null, label: "Current session", lines: current.lines });
+  }
+
+  return labeled;
+}
+
 // Reads one save file. A damaged file (cut off mid-write, edited by hand, "null")
 // is skipped instead of crashing /ask and /recap for every past session.
 function readSessionFile(filePath) {

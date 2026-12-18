@@ -35,6 +35,7 @@ describe("permissions", () => {
     expect(needsDM("start-recording")).to.equal(true);
     expect(needsDM("end-recording")).to.equal(true);
     expect(needsDM("ask")).to.equal(true);
+    expect(needsDM("search")).to.equal(true);
     expect(needsDM("status")).to.equal(false);
     expect(needsDM("recap")).to.equal(false);
     expect(needsDM("stop-music")).to.equal(false);
