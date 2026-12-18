@@ -5,7 +5,7 @@ Our group project for CSS 360, Autumn 2026.
 We are using the course's JavaScript Discord Welcome
 MemeBot example as our starting point.
 
-## Current Status: v2.0
+## Current Status: v2.1
 The typ3 Session Scribe is a D&D-themed Discord bot that records and transcribes tabletop sessions.
 
 ### Features
@@ -22,10 +22,10 @@ The typ3 Session Scribe is a D&D-themed Discord bot that records and transcribes
 - `/recap`: posts a short recap of the last saved session
 - `/ask`: ask a question about the current or past sessions
 - `/sessions`: lists the sessions saved on this server, with their dates and line counts
+- `/search`: finds where something was said in the current or past sessions, with the time and speaker. You can narrow it to one speaker or one session (DM role only)
 
 ### Coming next
 - Session summaries 
-- Searchable session history
 
 ## Playing Music
 

@@ -8,6 +8,7 @@ import stopMusic from "./stopMusic";
 import ask from "./ask";
 import recap from "./recap";
 import sessions from "./sessions";
+import search from "./search";
 
 // Every slash command the bot has. Add new commands to this list.
-export default [startRecording, endRecording, status, play, queue, skip, stopMusic, ask, recap, sessions];
+export default [startRecording, endRecording, status, play, queue, skip, stopMusic, ask, recap, sessions, search];

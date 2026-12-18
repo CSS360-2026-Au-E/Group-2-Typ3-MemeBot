@@ -1,7 +1,7 @@
 import { PermissionFlagsBits } from "discord.js";
 
 // Commands that record people or read their sessions. Only the DM can use them.
-export const DM_ONLY_COMMANDS = ["start-recording", "end-recording", "ask"];
+export const DM_ONLY_COMMANDS = ["start-recording", "end-recording", "ask", "search"];
 
 // The role that counts as the DM. Can be changed with DM_ROLE in .env.
 export const DM_ROLE = process.env.DM_ROLE || "DM";
